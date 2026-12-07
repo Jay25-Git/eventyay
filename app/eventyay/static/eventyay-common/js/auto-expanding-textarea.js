@@ -58,14 +58,7 @@
         globalResizeTimeout = setTimeout(initializeAutoExpandTextareas, 150);
     });
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeAutoExpandTextareas);
-    } else {
-        initializeAutoExpandTextareas();
-    }
-
     // Watch for dynamically added textareas (e.g., form fields added via AJAX)
-    var formContainer = document.querySelector('form') || document.body;
     var observer = new MutationObserver(function (mutations) {
         mutations.forEach(function (mutation) {
             mutation.addedNodes.forEach(function (node) {
@@ -81,5 +74,18 @@
             });
         });
     });
-    observer.observe(formContainer, { childList: true, subtree: true });
+
+    // The script is loaded from <head> (via form media), where <body> does not
+    // exist yet, so wait for the DOM before observing it. Observe the whole body:
+    // the first <form> on a page is not necessarily the one with the textareas.
+    function init() {
+        initializeAutoExpandTextareas();
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 })();
