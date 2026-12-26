@@ -208,14 +208,19 @@ def get_picture(event, picture):
     )
 
 
+def parse_id_list(value: str) -> list[int]:
+    """Return the ids in a comma-separated list, dropping entries that are not plain numbers."""
+    return [int(part) for part in value.split(',') if part.isascii() and part.isdigit()]
+
+
 class WidgetAPIProductList(EventListMixin, View):
     def _get_products(self):
         qs = self.request.event.products
         item_filter = self.request.GET.get('items') or self.request.GET.get('products')
         if item_filter:
-            qs = qs.filter(pk__in=item_filter.split(','))
+            qs = qs.filter(pk__in=parse_id_list(item_filter))
         if 'categories' in self.request.GET:
-            qs = qs.filter(category__pk__in=self.request.GET.get('categories').split(','))
+            qs = qs.filter(category__pk__in=parse_id_list(self.request.GET.get('categories')))
 
         products, display_add_to_cart = get_grouped_products(
             self.request.event,
